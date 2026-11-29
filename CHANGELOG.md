@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
+### Added
+
+- `fishman` adds `go-pro`. Run `/fishman:go-pro` on a task, and Claude rewrites your prompt the way a top professional in the field would ask for it: deeper, not bigger. It writes the new prompt to the `context-engineering` standard, shows it to you, and doesn't start it until you say so.
+
 ## [1.4.1] - 2026-11-20
 
 ### Added
@@ -89,7 +95,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The `no-fluff` skill writes or rewrites text to a clear-writing standard based on ASD-STE100 Simplified Technical English. Run it as `/fishman:no-fluff [text or file]`. Give it a file path to rewrite that file, or a description to write new text. Claude also loads it when you ask for plain, simple or clear language.
 - The `come-again` skill tells Claude to explain its last answer again in `no-fluff` style. Claude first gives 2–3 sentences of context, then the answer. Run it as `/fishman:come-again [part]` to explain only one part. Claude loads it only when you run the command.
 
-[unreleased]: https://github.com/idanfishman/skills/compare/v1.4.1...HEAD
+[unreleased]: https://github.com/idanfishman/skills/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/idanfishman/skills/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/idanfishman/skills/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/idanfishman/skills/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/idanfishman/skills/compare/v1.3.1...v1.3.2
