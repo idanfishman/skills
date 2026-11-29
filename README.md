@@ -4,7 +4,7 @@ My agent setup, as a Claude Code plugin marketplace. Each plugin is a folder und
 
 | Plugin | What it gives you |
 | --- | --- |
-| [`fishman`](plugins/fishman/) | Writing skills: `no-fluff` for plain language, `come-again` to explain an answer again, and `context-engineering` for context that Claude reads. |
+| [`fishman`](plugins/fishman/) | Writing skills: `no-fluff` for plain language, `come-again` to explain an answer again, `go-pro` to rewrite a task the way a professional would ask for it, and `context-engineering` for context that Claude reads. |
 | [`fishman-sdlc`](plugins/fishman-sdlc/) | An AI-native SDLC. `/fishman-sdlc:push` ships a PR past an independent verifier and reviewer, behind a merge gate you hold. |
 | [`fishman-typescript`](plugins/fishman-typescript/) | A TypeScript style guide. Google's guide is the standard, and Ultracite on Biome enforces it. |
 
