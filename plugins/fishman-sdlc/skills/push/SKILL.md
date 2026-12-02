@@ -13,10 +13,12 @@ Push the current work as a pull request. The steps below add an independent chec
    - Run the `verifier` subagent and post its report as a PR comment with `gh pr comment`, ending with `<!-- fishman-sdlc:verify -->`.
    - Run `/fishman-sdlc:review`, which posts the reviewer's findings as inline comments.
 6. Fix what they found:
+   - A round with no Important finding, and a verifier that says the change works, is the last round. Leave its nits as they are, answer their threads as below, list them in the PR body as follow-ups, and go to step 7.
    - Fix each thing the verifier found broken, and every Important review finding, as a follow-up commit, and push it.
+   - Fix only what the round found. Leave a hardening note, a scanner warning or another review's suggestion for the owner, in the PR body. If it is Important by `REVIEW.md`, treat it as a finding of this round, with its test.
    - Then repeat step 5 on the new head.
    - If it isn't clean after two rounds, stop and report.
-   - Nits don't block. A nit fix starts another round, so after the last round leave a nit as is.
+   - Nits don't block. After the last round, leave a nit as is.
    - A review thread is yours only when it is unresolved and holds exactly one comment, which contains `<!-- fishman-sdlc:review -->`. Any reply makes it the owner's. Answer each of yours with one reply that ends in `<!-- fishman-sdlc:review -->`, and resolve it: fixed, naming the commit, or a nit left as is, saying why. An Important finding still open after two rounds stays unresolved, and so does every thread that isn't yours.
 7. When the last round is clean, archive the OpenSpec change, if there is one, as the PR's final commit: `openspec archive <change-id> --yes`, then `openspec validate --all --strict`. Push it. Then wait for CI with `gh pr checks --watch`. When every check passes, merge with `gh pr merge --squash --delete-branch`, and report the PR URL.
    - A PR labelled `critical` waits for the owner's review. The merge-gate hook refuses it, so report its URL and say it is critical.
