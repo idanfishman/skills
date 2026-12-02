@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [1.5.1] - 2026-12-02
+## [1.6.0] - 2026-12-02
 
 ### Changed
 
-- `/fishman-sdlc:push` keeps a fix round to what the review found. A hardening note, a scanner warning or another review's suggestion goes to you in the PR body. Claude fixes it in the round only when it is Important by `REVIEW.md`, and then with a test. Changes that no finding asked for got reviewed only in the next round, and on one repository two of them each started another round.
+- `/fishman-sdlc:review` runs three reviewers on a PR's first review, in parallel, and posts what they found as one review. One run finds a different part of the defects each time: on one repository, two runs on the same commit shared at most one Important finding, and three runs together found every known one. A later review runs one reviewer on the commits since the last review.
+- `/fishman-sdlc:push` ends the loop after a round with no Important finding and a verifier that says the change works. Its nits stay as follow-ups in the PR body. Before, fixing them started another round.
+- `/fishman-sdlc:push` keeps a fix round to what the review found. A hardening note, a scanner warning or another review's suggestion goes to you in the PR body. Claude fixes it in the round only when it is Important by `REVIEW.md`, and then with a test.
 
 ## [1.5.0] - 2026-11-29
 
@@ -101,8 +103,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The `no-fluff` skill writes or rewrites text to a clear-writing standard based on ASD-STE100 Simplified Technical English. Run it as `/fishman:no-fluff [text or file]`. Give it a file path to rewrite that file, or a description to write new text. Claude also loads it when you ask for plain, simple or clear language.
 - The `come-again` skill tells Claude to explain its last answer again in `no-fluff` style. Claude first gives 2–3 sentences of context, then the answer. Run it as `/fishman:come-again [part]` to explain only one part. Claude loads it only when you run the command.
 
-[unreleased]: https://github.com/idanfishman/skills/compare/v1.5.1...HEAD
-[1.5.1]: https://github.com/idanfishman/skills/compare/v1.5.0...v1.5.1
+[unreleased]: https://github.com/idanfishman/skills/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/idanfishman/skills/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/idanfishman/skills/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/idanfishman/skills/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/idanfishman/skills/compare/v1.3.2...v1.4.0
