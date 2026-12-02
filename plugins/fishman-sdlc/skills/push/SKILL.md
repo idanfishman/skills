@@ -14,6 +14,7 @@ Push the current work as a pull request. The steps below add an independent chec
    - Run `/fishman-sdlc:review`, which posts the reviewer's findings as inline comments.
 6. Fix what they found:
    - Fix each thing the verifier found broken, and every Important review finding, as a follow-up commit, and push it.
+   - Fix only what the round found. Leave a hardening note, a scanner warning or another review's suggestion for the owner, in the PR body. If it is Important by `REVIEW.md`, treat it as a finding of this round, with its test.
    - Then repeat step 5 on the new head.
    - If it isn't clean after two rounds, stop and report.
    - Nits don't block. A nit fix starts another round, so after the last round leave a nit as is.
