@@ -3,7 +3,6 @@ import type { TestBody } from 'claude-code/testing'
 
 import type { Board, BoardView } from '../types'
 import {
-  barOf,
   columnOf,
   countOf,
   layoutFromFiles,
@@ -222,12 +221,14 @@ const seed = (on: Parameters<TestBody>[1], boardValue: Board, viewValue: BoardVi
   })
 }
 
-test('the board draws one row per active Change and folds the archive, on every surface', async ($, on) => {
+test('the board groups one-line rows under stage headers and folds the archive, on every surface', async ($, on) => {
   seed(on, BOARD, VIEW)
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ key: 'row-g' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^Implementation started$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Implementation started 1$/ })).toBeDefined()
+    // An empty stage draws no header.
+    expect(await ui.find({ type: 'Text', text: /^Tasks complete/ })).toBeUndefined()
     expect(await ui.find({ type: 'Text', text: /^4 \/ 5$/ })).toBeDefined()
     // No tasks file: the row says what is missing, never 0 / 0.
     expect(await ui.find({ type: 'Text', text: /^No design\.md or tasks\.md$/ })).toBeDefined()
@@ -252,10 +253,13 @@ test('the Archived filter lists archived rows and keeps their unfinished tasks v
   await ui.unmount()
 })
 
-test('the row bar fills in proportion to checked tasks', () => {
-  expect(barOf(change({ tasks: done(4, 5) }))).toEqual({ filled: 8, empty: 2 })
-  expect(barOf(change({ tasks: done(0, 8) }))).toEqual({ filled: 0, empty: 10 })
-  expect(barOf(change({ tasks: null }))).toEqual({ filled: 0, empty: 10 })
+test('a Change Claude edited gets a dot and one legend line', async ($, on) => {
+  seed(on, { ...BOARD, touched: ['g'] }, VIEW)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ key: 'open-g', text: /●/ })).toBeDefined()
+  expect(await ui.find({ key: 'open-d', text: /●/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Claude edited this Change in this session/ })).toBeDefined()
+  await ui.unmount()
 })
 
 test('a search hides the other Changes and says how many show', async ($, on) => {

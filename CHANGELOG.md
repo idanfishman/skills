@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-06
+
+### Changed
+
+- The OpenSpec board groups Changes under a header for each stage again, and each Change is one line: its title and its task count. A long title ends in an ellipsis instead of wrapping. A dot before the title marks a Change Claude edited in this session. The bar from 1.6.1 is gone; the count says the same.
+
 ## [1.6.1] - 2026-12-06
 
 ### Changed
@@ -109,7 +115,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The `no-fluff` skill writes or rewrites text to a clear-writing standard based on ASD-STE100 Simplified Technical English. Run it as `/fishman:no-fluff [text or file]`. Give it a file path to rewrite that file, or a description to write new text. Claude also loads it when you ask for plain, simple or clear language.
 - The `come-again` skill tells Claude to explain its last answer again in `no-fluff` style. Claude first gives 2–3 sentences of context, then the answer. Run it as `/fishman:come-again [part]` to explain only one part. Claude loads it only when you run the command.
 
-[unreleased]: https://github.com/idanfishman/skills/compare/v1.6.1...HEAD
+[unreleased]: https://github.com/idanfishman/skills/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/idanfishman/skills/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/idanfishman/skills/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/idanfishman/skills/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/idanfishman/skills/compare/v1.4.1...v1.5.0

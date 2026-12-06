@@ -21,7 +21,6 @@ import {
   statusFromFiles,
   summaryOf,
   closeGoesBack,
-  barOf,
   taskListMarkdown,
   taskMarkdown,
   titleOf,
@@ -550,25 +549,28 @@ export const register: Register = on => {
           </Box>
         ) : null}
         {rows.length === 0 && !isNarrowed ? <Text dimColor>No active Changes</Text> : null}
-        {rows.map(c => {
-          const s = summaryOf(c)
-          const bar = barOf(c)
+        {COLUMNS.map(col => {
+          const list = rows.filter(c => columnOf(c) === col.id)
+          if (list.length === 0) return null
           return (
-            <Box key={`row-${c.key}`} flexDirection="row" gap="sm" flexWrap="wrap">
-              <Box flexGrow={1}>
-                <Button key={`open-${c.key}`} plain onPress={setView({ sel: c.key, doc: null, file: 0, hint: '' })}>
-                  {c.title}
-                </Button>
-              </Box>
-              {isTouched(c) ? <Text color="claude">Claude edited</Text> : null}
-              {progressOf(c).hasTasks ? (
-                <Text mono>
-                  {'━'.repeat(bar.filled)}
-                  <Text dimColor>{'━'.repeat(bar.empty)}</Text>
-                </Text>
-              ) : null}
-              <Text tabular dimColor>{progressOf(c).hasTasks ? countOf(c) : s.text}</Text>
-              {s.isWarning ? <Text color="warning">{s.text}</Text> : <Text dimColor>{columnLabel(c)}</Text>}
+            <Box key={`stage-${col.id}`} flexDirection="column" paddingTop={1}>
+              <Text dimColor>{`${col.label} ${list.length}`}</Text>
+              {list.map(c => {
+                const s = summaryOf(c)
+                return (
+                  <Box key={`row-${c.key}`} flexDirection="row" gap="sm">
+                    <Box flexGrow={1} flexShrink={1} minWidth={0}>
+                      <Button key={`open-${c.key}`} plain label={c.title} onPress={setView({ sel: c.key, doc: null, file: 0, hint: '' })}>
+                        {isTouched(c) ? <Text color="claude">● </Text> : null}
+                        <Text wrap="truncate" maxLines={1}>{c.title}</Text>
+                      </Button>
+                    </Box>
+                    <Text tabular color={s.isWarning ? 'warning' : undefined} dimColor={!s.isWarning}>
+                      {progressOf(c).hasTasks && !s.isWarning ? countOf(c) : s.text}
+                    </Text>
+                  </Box>
+                )
+              })}
             </Box>
           )
         })}
@@ -579,6 +581,7 @@ export const register: Register = on => {
             <Button key="show-archived" plain label="Show" onPress={setView({ show: 'archived' })} />
           </Box>
         ) : null}
+        {rows.some(isTouched) ? <Text dimColor><Text color="claude">● </Text>Claude edited this Change in this session</Text> : null}
         <Text dimColor>Stages follow the files. They are not OpenSpec statuses.</Text>
         {active.length > 0 && !readByCli ? (
           <Text dimColor>The openspec CLI did not answer, so every Change is read as the default spec-driven schema.</Text>
