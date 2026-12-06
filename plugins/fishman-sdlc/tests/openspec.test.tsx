@@ -3,6 +3,7 @@ import type { TestBody } from 'claude-code/testing'
 
 import type { Board, BoardView } from '../types'
 import {
+  barOf,
   columnOf,
   countOf,
   layoutFromFiles,
@@ -221,19 +222,40 @@ const seed = (on: Parameters<TestBody>[1], boardValue: Board, viewValue: BoardVi
   })
 }
 
-test('the board draws its columns, search, filter and sort, on every surface', async ($, on) => {
+test('the board draws one row per active Change and folds the archive, on every surface', async ($, on) => {
   seed(on, BOARD, VIEW)
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    expect(await ui.find({ type: 'Text', text: /Implementation started 1/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /1 unfinished task/ })).toBeDefined()
-    // Its own line, as "Tasks 4 / 5" is: run into the title, the space before it was lost.
-    expect(await ui.find({ type: 'Text', text: /^Tasks not defined$/ })).toBeDefined()
+    expect(await ui.find({ key: 'row-g' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^Implementation started$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^4 \/ 5$/ })).toBeDefined()
+    // No tasks file: the row says what is missing, never 0 / 0.
+    expect(await ui.find({ type: 'Text', text: /^No design\.md or tasks\.md$/ })).toBeDefined()
+    expect(await ui.find({ key: 'row-l' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /^Archived 1$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^1 with unfinished tasks$/ })).toBeDefined()
+    expect(await ui.find({ key: 'show-archived' })).toBeDefined()
     expect(await ui.find({ key: 'search' })).toBeDefined()
     expect(await ui.find({ key: 'show' })).toBeDefined()
     expect(await ui.find({ key: 'sort' })).toBeDefined()
     await ui.unmount()
   }
+})
+
+test('the Archived filter lists archived rows and keeps their unfinished tasks visible', async ($, on) => {
+  seed(on, BOARD, { ...VIEW, show: 'archived' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ key: 'row-l' })).toBeDefined()
+  expect(await ui.find({ key: 'row-g' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^1 unfinished task$/ })).toBeDefined()
+  expect(await ui.find({ key: 'show-archived' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the row bar fills in proportion to checked tasks', () => {
+  expect(barOf(change({ tasks: done(4, 5) }))).toEqual({ filled: 8, empty: 2 })
+  expect(barOf(change({ tasks: done(0, 8) }))).toEqual({ filled: 0, empty: 10 })
+  expect(barOf(change({ tasks: null }))).toEqual({ filled: 0, empty: 10 })
 })
 
 test('a search hides the other Changes and says how many show', async ($, on) => {
