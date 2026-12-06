@@ -266,6 +266,13 @@ export function visibleChanges(changes: Change[], search: string, show: ShowFilt
     .sort(order[sort])
 }
 
+/** A one-line text bar of `width` cells: how many are filled, how many are not. */
+export function barOf(change: Change, width = 10): { filled: number; empty: number } {
+  const { done, total, hasTasks } = progressOf(change)
+  const filled = hasTasks ? Math.round((done / total) * width) : 0
+  return { filled, empty: width - filled }
+}
+
 export function countOf(change: Change): string {
   const { done, total, hasTasks } = progressOf(change)
   return hasTasks ? `${done} / ${total}` : 'Tasks not defined'
