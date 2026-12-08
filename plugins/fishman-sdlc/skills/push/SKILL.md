@@ -11,7 +11,7 @@ Push the current work as a pull request. The steps below add an independent chec
 4. Push, then open the PR with `gh pr create`. The title mirrors the commit subject. The body says what changed and why, and carries `OpenSpec: <change-id>` when there is one.
 5. Check it independently, on the PR:
    - Run the `verifier` subagent and post its report as a PR comment with `gh pr comment`, ending with `<!-- fishman-sdlc:verify -->`.
-   - Run `/fishman-sdlc:review`, which posts the reviewer's findings as inline comments.
+   - Run `/fishman-sdlc:review`, which posts the reviewer's findings as inline comments. It runs one reviewer. Add `reviewers=3` when the change is large, or when a missed defect would be costly or hard to undo.
 6. Fix what they found:
    - A round with no Important finding, and a verifier that says the change works, is the last round. Leave its nits as they are, answer their threads as below, list them in the PR body as follow-ups, and go to step 7.
    - Fix each thing the verifier found broken, and every Important review finding, as a follow-up commit, and push it.

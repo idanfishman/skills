@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-08
+
+### Changed
+
+- `/fishman-sdlc:review` runs one reviewer on a PR's first review, not three. An optional `reviewers=<n>` sets how many run. Three reviewers on a small change cost more than they find.
+- `/fishman-sdlc:push` asks for `reviewers=3` when the change is large, or when a missed defect would be costly or hard to undo. Otherwise it takes the default of one.
+
 ## [1.6.2] - 2026-12-06
 
 ### Changed
@@ -115,7 +122,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The `no-fluff` skill writes or rewrites text to a clear-writing standard based on ASD-STE100 Simplified Technical English. Run it as `/fishman:no-fluff [text or file]`. Give it a file path to rewrite that file, or a description to write new text. Claude also loads it when you ask for plain, simple or clear language.
 - The `come-again` skill tells Claude to explain its last answer again in `no-fluff` style. Claude first gives 2–3 sentences of context, then the answer. Run it as `/fishman:come-again [part]` to explain only one part. Claude loads it only when you run the command.
 
-[unreleased]: https://github.com/idanfishman/skills/compare/v1.6.2...HEAD
+[unreleased]: https://github.com/idanfishman/skills/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/idanfishman/skills/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/idanfishman/skills/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/idanfishman/skills/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/idanfishman/skills/compare/v1.5.0...v1.6.0
