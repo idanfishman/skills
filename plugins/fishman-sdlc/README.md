@@ -43,7 +43,7 @@ When to use each part:
 | Part | Kind | What it does |
 | --- | --- | --- |
 | `/fishman-sdlc:push` | Skill | Opens the PR and runs the verifier and the reviewer on it. It fixes what they find, for up to 2 rounds. Then it merges once every check passes. A critical PR waits for you. |
-| `/fishman-sdlc:review` | Skill | Runs the reviewer and posts its findings as inline PR comments: three reviewers, merged, on a PR's first review, then one on each round's fix commits. It never approves. |
+| `/fishman-sdlc:review` | Skill | Runs the reviewer and posts its findings as inline PR comments: three reviewers, merged, on a PR's first review (`reviewers=1|2|3` sets fewer, and `/fishman-sdlc:push` asks for one on a small, low-risk diff), then one on each round's fix commits. It never approves. |
 | `reviewer` | Agent: Opus, high effort | Reviews the diff against the repository's `REVIEW.md` and the change's intent, from a fresh context. It reports and never edits. |
 | `verifier` | Agent: Sonnet, medium effort | Runs the gate and exercises each scenario of the change, as its actor. It reports and never fixes. |
 | Merge gate | `PreToolUse` hook | Stops Claude from merging a PR that has the `critical` label, or whose checks have not all passed. |
