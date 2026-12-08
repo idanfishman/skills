@@ -10,8 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- `/fishman-sdlc:review` takes an optional `reviewers=1|2|3`: how many reviewers run on a PR's first review. With none it still runs three.
-- `/fishman-sdlc:push` picks that number from the diff. It asks for one reviewer when the change is small and low-risk (about 100 changed lines or fewer in 10 files or fewer, with no migration, authentication or permission code, write to a player's account or an outside service, or prompt or skill that shapes a model's behaviour), and three otherwise. Three reviewers on a one-line change cost more than they find.
+- `/fishman-sdlc:review` runs one reviewer on a PR's first review, not three. An optional `reviewers=<n>` sets how many run. Three reviewers on a small change cost more than they find.
+- `/fishman-sdlc:push` asks for `reviewers=3` when the change is large or risky: more than about 100 changed lines or 10 files, or a migration, authentication or permission code, code that writes to a player's account or an outside service, or a prompt or skill that shapes a model's behaviour. Otherwise it takes the default of one.
 
 ## [1.6.2] - 2026-12-06
 
