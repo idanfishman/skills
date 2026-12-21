@@ -45,7 +45,7 @@ When to use each part:
 | `/fishman-sdlc:push` | Skill | Opens the PR and runs the verifier and the reviewer on it. It fixes what they find, for up to 2 rounds. Then it merges once every check passes. A critical PR waits for you. |
 | `/fishman-sdlc:review` | Skill | Runs the reviewer and posts its findings as inline PR comments: one reviewer on a PR's first review, or `reviewers=<n>`, merged, then one on each round's fix commits. It never approves. |
 | `reviewer` | Agent: Opus, high effort | Reviews the diff against the repository's `REVIEW.md` and the change's intent, from a fresh context. It reports and never edits. |
-| `verifier` | Agent: Sonnet, medium effort | Runs the gate and exercises each scenario of the change, as its actor. It reports and never fixes. |
+| `verifier` | Agent: Sonnet, high effort | Runs the gate and exercises each scenario of the change, as its actor. It reports and never fixes. |
 | Merge gate | `PreToolUse` hook | Stops Claude from merging a PR that has the `critical` label, or whose checks have not all passed. |
 | OpenSpec board | Mod: a pane beside the chat | Shows the repository's OpenSpec Changes, their tasks and their planning documents. It opens by itself in a repository with an `openspec/` folder. `/openspec` opens it again. |
 
