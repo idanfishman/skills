@@ -17,18 +17,23 @@ tool=$(jq -er '.tool_name' <<<"$input") || block "the merge-gate hook can't read
 cd "$(jq -r '.cwd // "."' <<<"$input")" || block "the merge-gate hook can't open the session's folder."
 
 # check repos/OWNER/REPO/pulls/NUMBER: blocks if the pull request has a critical label in any case, or if
-# a check on its head commit has not passed. A pull request with no checks has not passed.
+# a check on its head commit has not passed. A pull request with no checks has not passed. GitHub keeps
+# checks in two places, check runs and the older commit statuses, so it reads both.
 check() {
-  local pr=$1 out runs
+  local pr=$1 out commit runs states
   out=$(gh api "$pr" --jq '.head.sha, .labels[].name' 2>&1) ||
     block "the merge-gate hook can't read this pull request: ${out%%$'\n'*}"
   if tail -n +2 <<<"$out" | grep -qix critical; then
     block "this pull request has the critical label. Merging it is the owner's call, so hand over its URL."
   fi
-  runs=$(gh api "${pr%/pulls/*}/commits/$(head -1 <<<"$out")/check-runs?per_page=100" \
+  commit="${pr%/pulls/*}/commits/$(head -1 <<<"$out")"
+  runs=$(gh api "$commit/check-runs?per_page=100" --paginate \
     --jq '.check_runs[] | .conclusion // "pending"' 2>&1) ||
     block "the merge-gate hook can't read the checks of this pull request: ${runs%%$'\n'*}"
-  if [ -z "$runs" ] || grep -qvxE 'success|skipped|neutral' <<<"$runs"; then
+  states=$(gh api "$commit/status?per_page=100" --paginate --jq '.statuses[].state' 2>&1) ||
+    block "the merge-gate hook can't read the commit statuses of this pull request: ${states%%$'\n'*}"
+  # shellcheck disable=SC2086 # unquoted, so an empty list adds no blank line
+  if [ -z "$runs$states" ] || printf '%s\n' $runs $states | grep -qvxE 'success|skipped|neutral'; then
     block "not every check on this pull request passed. Wait with gh pr checks --watch, fix what failed, then merge."
   fi
 }
@@ -44,11 +49,23 @@ if [[ $tool == mcp__* ]]; then
 fi
 
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
+continuation=$'\\\n'
+cmd=${cmd//"$continuation"/ }
+
+# The hook runs in the session's folder, so after a cd it would look up the wrong repository's pull request.
+start='(^|[;&|({]|then|do|else)[[:space:]]*'
+moved=""
+grep -qE "$start((cd|pushd|popd)([[:space:]]|\$)|export[[:space:]]+GH_REPO=)" <<<"$cmd" && moved=1
+need_repo() {
+  block "this command changes the repository before the merge, so the merge-gate hook can't tell which pull request it means. Name it: gh pr merge NUMBER --repo OWNER/REPO, or repos/OWNER/REPO/pulls/NUMBER with gh api."
+}
 
 # gh api: the REST routes that merge or turn on auto-merge name the pull request in their path.
 pull='repos/[^/[:space:]"'\'']+/[^/[:space:]"'\'']+/pulls/[0-9]+'
 while read -r pr; do
-  [ -n "$pr" ] && check "$pr"
+  [ -n "$pr" ] || continue
+  [[ $moved && $pr == *[{}]* ]] && need_repo
+  check "$pr"
 done < <(grep -Eo "$pull/(merge|ccr/auto_merge)" <<<"$cmd" | grep -Eo "^$pull")
 
 # gh pr merge, where a command starts, so a mention in a commit message doesn't count. gh pr view finds
@@ -71,9 +88,10 @@ while read -r seg; do
       *) target=${words[i]} ;;
     esac
   done
+  [[ $moved && -z $repo && $target != https://* ]] && need_repo
   url=$(gh pr view ${target:+"$target"} ${repo:+--repo "$repo"} --json url --jq .url 2>&1) ||
     block "the merge-gate hook can't find this pull request: ${url%%$'\n'*}"
   check "$(sed -E 's|^https://[^/]+/([^/]+/[^/]+)/pull/([0-9]+)$|repos/\1/pulls/\2|' <<<"$url")"
-done < <(grep -Eo "(^|[;&|({]|then|do|else)[[:space:]]*gh[[:space:]]+pr[[:space:]]+merge[^;&|]*" <<<"$cmd")
+done < <(grep -Eo "${start}gh[[:space:]]+pr[[:space:]]+merge[^;&|]*" <<<"$cmd")
 
 exit 0
