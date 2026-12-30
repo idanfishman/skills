@@ -369,10 +369,10 @@ export const register: Register = on => {
       const raw = doc && doc.files.length > 0 ? await readText($, filePath) : null
       const text = raw !== null && isTaskDoc ? taskMarkdown(raw) : raw
       const commands: Record<string, [string, string][]> = {
-        planning: [['Continue planning', `/opsx:continue ${cur.id}`]],
+        planning: [['Continue planning', `/opsx:propose continue ${cur.id}`]],
         ready: [['Start implementing', `/opsx:apply ${cur.id}`], ['Revise plan', `/opsx:update ${cur.id}`]],
         started: [['Revise plan', `/opsx:update ${cur.id}`]],
-        complete: [['Sync specs', `/opsx:sync ${cur.id}`], ['Archive', `/opsx:archive ${cur.id}`]],
+        complete: [['Open the pull request', '/fishman-sdlc:push']],
         archived: s.isWarning ? [['Propose a follow-up', `/opsx:propose follow-up for ${cur.id}`]] : [],
       }
       const actions = commands[columnOf(cur)] ?? []
