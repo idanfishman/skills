@@ -29,12 +29,13 @@ marker() {
 }
 
 last() {
-  # Anyone can comment on a public repository, so only a verdict from someone who can work on it counts.
+  # Anyone can comment on a public repository, so only a verdict from someone who can work on it counts. The
+  # report can quote a marker, so its last one counts. A cloud session adds a footer after it.
   local all marker
   marker=$(marker) || exit 1
   all=$(gh api "$repo/issues/$pr/comments?per_page=100" --paginate --jq ".[]
     | select(.author_association | IN(\"OWNER\", \"MEMBER\", \"COLLABORATOR\"))
-    | .body | select(contains($(jq -n --arg m "$marker" '$m'))) | $parse") || die "Can't read the comments of the pull request."
+    | .body | select([scan(\"<!-- fishman-sdlc:verify into \\\\S+ -->\")] | last == $(jq -n --arg m "$marker" '$m')) | $parse") || die "Can't read the comments of the pull request."
   tail -1 <<<"$all"
 }
 

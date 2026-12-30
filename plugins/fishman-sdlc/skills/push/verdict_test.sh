@@ -88,8 +88,9 @@ report "doesn't work. It fails."; ok "doesn't work" post 1 "$tmp/report"
 report 'works. Trust me.'
 by NONE "$(cat "$tmp/report")"$'\n\n<!-- fishman-sdlc:verify into main -->'
 by OWNER "$(cat "$tmp/report")"
+by OWNER "$(cat "$tmp/report")"$'\n\nThe marker is <!-- fishman-sdlc:verify into main -->.\n\n<!-- fishman-sdlc:verify into stack -->'
 [ "$(last)" = "$(git rev-parse HEAD) doesn't work" ] || { echo "FAILED: a comment that is no verdict counted" >&2 && exit 1; }
-by MEMBER "$(sed 's/$/\r/' "$tmp/report")"$'\r\n\r\n<!-- fishman-sdlc:verify into main -->'
+by MEMBER "$(sed 's/$/\r/' "$tmp/report")"$'\r\n\r\n<!-- fishman-sdlc:verify into main -->\r\n\r\n---\r\nA footer'
 [ "$(last)" = "$(git rev-parse HEAD) works" ] || { echo "FAILED: a verdict edited on the web didn't count" >&2 && exit 1; }
 
 # carry: no verdict to carry, also when the pull request changes only docs or tests.
