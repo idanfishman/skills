@@ -319,6 +319,26 @@ test('a ready Change offers Start implementing and Revise plan; the back button 
   await ui.unmount()
 })
 
+for (const [stage, patch, command] of [
+  ['a Change in planning asks for its missing documents', { tasks: [], isPlanningComplete: false }, '/opsx:propose continue add-login '],
+  ['a complete Change goes to push, which archives it', { tasks: done(3, 3) }, '/fishman-sdlc:push '],
+] as const) {
+  test(stage, async ($, on) => {
+    const filled: string[] = []
+    seed(on, { ...BOARD, changes: [change({ key: 'c', id: 'add-login', ...patch } as Partial<Change>)] }, { ...VIEW, sel: 'c' })
+    on('prompt.fill', (_, e) => {
+      filled.push((e as { text: string }).text)
+      return { isFilled: true }
+    })
+    on('state.set', () => ({ value: { isSet: true, version: 2 } }))
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    expect(await ui.find({ key: 'act-1' })).toBeUndefined()
+    await ui.press({ key: 'act-0' })
+    expect(filled).toEqual([command])
+    await ui.unmount()
+  })
+}
+
 test('the Tasks tab groups open tasks per Change and hides checked ones', async ($, on) => {
   seed(on, BOARD, { ...VIEW, tab: 'tasks' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
