@@ -80,9 +80,11 @@ The short `/push` also works when no other command has that name. Claude Code ha
 The hook stops Claude from merging a PR in two cases:
 
 - The PR has the `critical` label.
-- The PR is not ready. Ready means that every check on the PR's head commit finished as success, skipped or neutral. A PR with no checks is not ready.
+- The PR is not ready. Ready means that every check on the PR's head commit finished as success, skipped or neutral. Check runs and commit statuses both count. A PR with no checks is not ready.
 
 It checks `gh pr merge`, the merge and auto-merge routes of `gh api`, and the GitHub MCP merge tools. Auto-merge gets the same rule, because without required checks GitHub can merge at once. If the hook can't read the PR's labels or checks, it blocks. It needs `jq`.
+
+The hook looks up the PR from the session's folder. If the command changes folder with `cd`, or exports `GH_REPO`, it must name the repository, with `--repo` or the PR's URL. Otherwise the hook blocks and tells Claude to name it.
 
 The hook stops a mistake, not an adversary. It reads the command line, so a deliberate bypass can route around it, such as a script or `bash -c`. Where your GitHub plan allows it, add branch protection as the hard boundary.
 

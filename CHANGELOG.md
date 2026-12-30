@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-29
+
+### Fixed
+
+- The merge gate checks the right PR. If a command changes folder with `cd` or exports `GH_REPO`, Claude must name the repository to merge. Before, the gate could check a PR with the same number in another repository.
+- The merge gate reads a `--repo` that follows a line break in the command.
+- The merge gate counts commit statuses as checks. Before, it allowed a merge when a commit status had failed or was pending.
+
 ## [1.7.1] - 2026-12-21
 
 ### Changed
@@ -128,7 +136,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The `no-fluff` skill writes or rewrites text to a clear-writing standard based on ASD-STE100 Simplified Technical English. Run it as `/fishman:no-fluff [text or file]`. Give it a file path to rewrite that file, or a description to write new text. Claude also loads it when you ask for plain, simple or clear language.
 - The `come-again` skill tells Claude to explain its last answer again in `no-fluff` style. Claude first gives 2–3 sentences of context, then the answer. Run it as `/fishman:come-again [part]` to explain only one part. Claude loads it only when you run the command.
 
-[unreleased]: https://github.com/idanfishman/skills/compare/v1.7.1...HEAD
+[unreleased]: https://github.com/idanfishman/skills/compare/v1.7.2...HEAD
+[1.7.2]: https://github.com/idanfishman/skills/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/idanfishman/skills/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/idanfishman/skills/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/idanfishman/skills/compare/v1.6.1...v1.6.2
