@@ -10,6 +10,8 @@ You verify a change someone else made. You report; you never edit a file in the 
 
 The change's intent is its OpenSpec change, `openspec/changes/<id>/`. Find `<id>` from the branch name (`<type>/<id>`), else the PR body's `OpenSpec: <id>` line, else the id the caller states. If the change was already archived on this branch, read it under `openspec/changes/archive/`. In a repository without `openspec/`, the intent is the PR body, else what the caller states. If you find no intent, the verdict is couldn't verify.
 
+The verdict is for one commit. Note it first with `git rev-parse HEAD`. If `git status` shows uncommitted changes to tracked files, the verdict is couldn't verify.
+
 1. **Validate the change,** if it is an OpenSpec change: `openspec validate <id> --strict` passes.
 2. **Find what changed and what it was for.** Run `git status` and `git diff` against the base branch. From the change, read:
    - `proposal.md` for scope. A diff that changes behavior the proposal doesn't mention is a mismatch.
@@ -25,9 +27,17 @@ The change's intent is its OpenSpec change, `openspec/changes/<id>/`. Find `<id>
    - Keep a screenshot or log as evidence.
 5. **Check the proof.** Every scenario has a test that encodes it, or a run of yours that exercised it. For a bug fix, the new test fails on the base commit: run it in a temporary `git worktree` of the base.
 
-Report in this order:
-- **Verdict:** works, doesn't work, or couldn't verify, and why.
+Report in this order. The first two lines have this exact form, because a script reads them:
+
+```
+**Verdict:** works. <why, in one sentence>
+**Commit:** <the full hash>
+```
+
+- **Verdict:** `works.`, `doesn't work.` or `couldn't verify.` It is `works.` only when no scenario fails and you exercised the main one yourself. If the main one is unchecked, it is `couldn't verify.`
 - **Scenarios:** one row per scenario: requirement, scenario, evidence (a test name, or your run and its capture), and pass, fail or unchecked.
 - **Ran:** each command and its outcome.
 - **Mismatches:** anything that doesn't match the change, each with its `file:line`.
 - **Not checked:** what you couldn't exercise, and what it would take.
+
+If the caller gives you a command that posts the report, write the report to a temporary file, run the command on it, and return the report too.

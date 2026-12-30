@@ -10,9 +10,9 @@ for plugin in plugins/*/; do
   claude plugin validate "$plugin" --strict
 done
 
-# Each hook has a test next to it. A test exits non-zero when a case fails.
-shellcheck scripts/*.sh plugins/*/hooks/*.sh
-for test in plugins/*/hooks/*_test.sh; do
+# Each hook and each skill's script has a test next to it. A test exits non-zero when a case fails.
+shellcheck scripts/*.sh plugins/*/hooks/*.sh plugins/*/skills/*/*.sh
+for test in plugins/*/hooks/*_test.sh plugins/*/skills/*/*_test.sh; do
   bash "$test"
 done
 # A hooks module keeps its tests in the plugin's tests/ folder.

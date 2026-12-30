@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Blocks Claude from merging a pull request that isn't ready, or that has the `critical` label, because
-# that merge is the owner's call. Ready means that every check on the head commit passed. hooks.json runs
-# it before gh calls and GitHub MCP calls. Exit 2 blocks the call and hands stderr back to Claude. If the
-# hook can't read the labels or the checks, it blocks.
+# that merge is the owner's call. Ready means that every check on the head commit passed, and that the
+# verifier said this commit works. hooks.json runs it before gh calls and GitHub MCP calls. Exit 2 blocks
+# the call and hands stderr back to Claude. If the hook can't read the labels or the checks, it blocks.
 #
 # It reads the command line, so it stops a mistake, not a deliberate bypass such as a script or `bash -c`.
 set -uo pipefail
@@ -12,15 +12,17 @@ block() {
   exit 2
 }
 command -v jq >/dev/null || block "the merge-gate hook needs jq. Ask the owner to install it."
+hooks=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 input=$(cat)
 tool=$(jq -er '.tool_name' <<<"$input") || block "the merge-gate hook can't read this call."
 cd "$(jq -r '.cwd // "."' <<<"$input")" || block "the merge-gate hook can't open the session's folder."
 
 # check repos/OWNER/REPO/pulls/NUMBER: blocks if the pull request has a critical label in any case, or if
 # a check on its head commit has not passed. A pull request with no checks has not passed. GitHub keeps
-# checks in two places, check runs and the older commit statuses, so it reads both.
+# checks in two places, check runs and the older commit statuses, so it reads both. skills/push/verdict.sh
+# sets the verifier's status. It is not a check of its own here, because it can be there before CI starts.
 check() {
-  local pr=$1 out commit runs states
+  local pr=$1 out commit runs states others
   out=$(gh api "$pr" --jq '.head.sha, .labels[].name' 2>&1) ||
     block "the merge-gate hook can't read this pull request: ${out%%$'\n'*}"
   if tail -n +2 <<<"$out" | grep -qix critical; then
@@ -30,12 +32,18 @@ check() {
   runs=$(gh api "$commit/check-runs?per_page=100" --paginate \
     --jq '.check_runs[] | .conclusion // "pending"' 2>&1) ||
     block "the merge-gate hook can't read the checks of this pull request: ${runs%%$'\n'*}"
-  states=$(gh api "$commit/status?per_page=100" --paginate --jq '.statuses[].state' 2>&1) ||
+  states=$(gh api "$commit/status?per_page=100" --paginate --jq '.statuses[] | "\(.state) \(.context)"' 2>&1) ||
     block "the merge-gate hook can't read the commit statuses of this pull request: ${states%%$'\n'*}"
+  others=$(grep -vxE '[a-z]+ verifier' <<<"$states" | cut -d' ' -f1)
   # shellcheck disable=SC2086 # unquoted, so an empty list adds no blank line
-  if [ -z "$runs$states" ] || printf '%s\n' $runs $states | grep -qvxE 'success|skipped|neutral'; then
+  if [ -z "$runs$others" ] || printf '%s\n' $runs $others | grep -qvxE 'success|skipped|neutral'; then
     block "not every check on this pull request passed. Wait with gh pr checks --watch, fix what failed, then merge."
   fi
+  case $(sed -nE 's/^([a-z]+) verifier$/\1/p' <<<"$states") in
+    success) ;;
+    "") block "the verifier hasn't checked this commit. Run: bash $(dirname "$hooks")/skills/push/verdict.sh carry ${pr##*/}. If that fails, run the verifier as /fishman-sdlc:push does." ;;
+    *) block "the verifier doesn't say that this commit works. Fix what it found, push, and run it again. If it couldn't verify the change, the merge is the owner's call, so hand over the URL." ;;
+  esac
 }
 
 if [[ $tool == mcp__* ]]; then

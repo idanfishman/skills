@@ -21,12 +21,13 @@ mcp() { jq -nc --arg t "mcp__github__$1" --argjson n "$2" '{tool_name: $t, tool_
 #   gh pr view [TARGET] [--repo REPO]: the URL of pull request TARGET, or of pull request 1 without one.
 #   gh api repos/OWNER/REPO/pulls/N: the head commit sha-N, then the labels.
 #   gh api repos/OWNER/REPO/commits/sha-N/check-runs: one check conclusion per line.
-#   gh api repos/OWNER/REPO/commits/sha-N/status: one commit status state per line.
+#   gh api repos/OWNER/REPO/commits/sha-N/status: one commit status per line, its state and its context.
 # Pull request 2 has the Critical label, and so does each pull request in other/repo. gh can't read
 # pull request 3. Pull request 4 has a failed check, 5 has a pending check, and 6 has no checks. gh
 # can't read the checks of 7. 8 has a failed commit status, 9 has a pending one, 10 has a passed one
-# and no check runs, and gh can't read the statuses of 11. Each other pull request has a docs label,
-# its checks passed, and it has no commit statuses.
+# and no check runs, and gh can't read the statuses of 11. The verifier says that 12 doesn't work, and it
+# hasn't checked 13. Each other pull request has a docs label, its checks passed, and the verifier says it
+# works.
 stub=$(mktemp -d)
 trap 'rm -rf "$stub"' EXIT
 cat >"$stub/gh" <<'STUB'
@@ -60,10 +61,13 @@ case $2 in
   */status*)
     n=${2#*/sha-} n=${n%%/*}
     case $n in
-      8) printf 'success\nfailure\n' ;;
-      9) echo pending ;;
-      10) echo success ;;
+      8) printf 'success verifier\nfailure scan\n' ;;
+      9) printf 'success verifier\npending scan\n' ;;
+      10) printf 'success verifier\nsuccess scan\n' ;;
       11) echo "HTTP 500: Server Error" >&2 && exit 1 ;;
+      12) echo "failure verifier" ;;
+      13) echo "success scan of the verifier" ;;
+      *) echo "success verifier" ;;
     esac
     ;;
   */pulls/3) echo "HTTP 404: Not Found" >&2 && exit 1 ;;
@@ -105,6 +109,8 @@ check 2 "$(run "gh pr merge 8 --squash")"
 check 2 "$(run "gh pr merge 9 --squash")"
 check 0 "$(run "gh pr merge 10 --squash")"
 check 2 "$(run "gh pr merge 11 --squash")"
+check 2 "$(run "gh pr merge 12 --squash")"
+check 2 "$(run "gh pr merge 13 --squash")"
 check 2 "$(run "gh pr merge 4 --squash")"
 check 2 "$(run "gh pr merge 5 --squash")"
 check 2 "$(run "gh pr merge 6 --auto")"
