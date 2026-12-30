@@ -48,41 +48,31 @@ post() {
   comment <"$1"
 }
 
-# code COMMIT: an id of what the pull request changes at COMMIT, without docs, specs and tests. Empty means
-# that it changes nothing else. patch-id leaves out line numbers, so a merge of the base branch keeps the id.
-# A path that can also hold product code, such as test/ or ab_test.py, counts as code.
-code() {
-  local from
-  from=$(git merge-base "origin/$base" "$1") || return 1
-  git diff-tree -p --full-index "$from" "$1" -- . \
-    ':(exclude)README.md' ':(exclude)CHANGELOG.md' ':(exclude,glob)docs/**/*.md' ':(exclude)openspec' \
-    ':(exclude,glob)**/*.test.[jt]s' ':(exclude,glob)**/*.test.[jt]sx' ':(exclude,glob)**/*.spec.[jt]s' \
-    ':(exclude,glob)**/*.spec.[jt]sx' ':(exclude,glob)**/*_test.go' ':(exclude,glob)**/__tests__/**' |
-    git patch-id --verbatim | cut -d' ' -f1
-}
-
+# carry merges the verified commit into the base that the head has now, and compares the result with the head.
+# So a merge of the base branch or a rebase keeps the verdict, and so does a later change to docs, specs or
+# tests. A path that can also hold product code, such as test/ or ab_test.py, counts as code.
 carry() {
-  local head now last before
+  local head base last from before
   head=$(gh api "$repo/pulls/$pr" --jq '"\(.base.ref) \(.head.sha)"') || die "Can't read the pull request."
   base=${head% *} head=${head##* }
-  cd "$(git rev-parse --show-toplevel)" || die "Run this in a checkout of the repository."
-  git fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base" "refs/pull/$pr/head" ||
-    die "Can't fetch the pull request from origin."
-  now=$(code "$head") || die "Can't compare the pull request with $base. Run the verifier again."
-  if [ -z "$now" ]; then
-    printf '**Verdict:** works. Nothing to verify: the pull request changes only docs, specs and tests.\n**Commit:** %s' "$head" | comment
-    return
-  fi
-
   last=$(last) || exit 1
   [ -n "$last" ] || die "The verifier hasn't checked this pull request. Run it."
   [ "${last#* }" = works ] || die "The verifier's last verdict, on ${last:0:7}, isn't that the change works. Run it again after the fix."
   last=${last%% *}
+  [ "$last" != "$head" ] || return 0
+
+  cd "$(git rev-parse --show-toplevel)" || die "Run this in a checkout of the repository."
+  git fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base" "refs/pull/$pr/head" ||
+    die "Can't fetch the pull request from origin."
   git cat-file -e "$last^{commit}" 2>/dev/null || git fetch -q origin "$last" || die "Can't fetch $last. Run the verifier again."
-  before=$(code "$last") || die "Can't compare $last with $base. Run the verifier again."
-  [ "$now" = "$before" ] || die "The code changed since ${last:0:7}, the last commit that the verifier said works. Run the verifier again."
-  [ "$last" = "$head" ] ||
-    printf "**Verdict:** works. Carried over from %s: the pull request's own code is the same.\n**Commit:** %s" "$last" "$head" | comment
+  from=$(git merge-base "origin/$base" "$head") || die "The pull request shares no commit with $base."
+  before=$(git merge-tree --write-tree "$from" "$last") || die "Can't merge ${last:0:7} into $base. Run the verifier again."
+  git diff-tree -r --quiet --ignore-submodules=none "$before" "$head" -- . \
+    ':(exclude)README.md' ':(exclude)CHANGELOG.md' ':(exclude,glob)docs/**/*.md' ':(exclude)openspec' \
+    ':(exclude,glob)**/*.test.[jt]s' ':(exclude,glob)**/*.test.[jt]sx' ':(exclude,glob)**/*.spec.[jt]s' \
+    ':(exclude,glob)**/*.spec.[jt]sx' ':(exclude,glob)**/*_test.go' ':(exclude,glob)**/__tests__/**' ||
+    die "The code changed since ${last:0:7}, the last commit that the verifier said works. Run the verifier again."
+  printf "**Verdict:** works. Carried over from %s: the pull request's own code is the same.\n**Commit:** %s" "$last" "$head" | comment
 }
 
 case $1 in

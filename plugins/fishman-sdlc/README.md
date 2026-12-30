@@ -10,7 +10,7 @@ flowchart TD
     gate1{{"Gate 1<br/>You approve the proposal and the specs"}}
     build["Build and test<br/>Claude builds the change and runs the gate"]
     push["Ship<br/>/fishman-sdlc:push opens the PR"]
-    check["Check<br/>The verifier and the reviewer post on the PR,<br/>and the verdict becomes a check on the commit"]
+    check["Check<br/>The verifier and the reviewer post on the PR,<br/>and the verdict names the commit it checked"]
     found{"Something broken,<br/>or an Important finding?"}
     fix["Fix<br/>Claude shows the defect with a test,<br/>then pushes a fix"]
     stop["Claude stops and<br/>reports to you"]
@@ -83,7 +83,7 @@ The hook stops Claude from merging a PR in three cases:
 - The PR is not ready. Ready means that every check on the PR's head commit finished as success, skipped or neutral. Check runs and commit statuses both count. A PR with no checks is not ready.
 - The verifier hasn't said that the PR's head commit works. The verdict is the verifier's last report on the PR.
 
-It checks `gh pr merge`, the merge and auto-merge routes of `gh api`, and the GitHub MCP merge tools. Auto-merge gets the same rule, because without required checks GitHub can merge at once. If the hook can't read the PR's labels, checks or comments, it blocks. It needs `jq`.
+It checks `gh pr merge`, the merge and auto-merge routes of `gh api`, and the GitHub MCP merge tools. Auto-merge gets the same rule, because without required checks GitHub can merge at once. The hook looks once, when auto-merge is turned on. It doesn't see a commit that someone pushes after that. If the hook can't read the PR's labels, checks or comments, it blocks. It needs `jq`.
 
 The hook looks up the PR from the session's folder. If the command changes folder with `cd`, or exports `GH_REPO`, it must name the repository, with `--repo` or the PR's URL. Otherwise the hook blocks and tells Claude to name it.
 
@@ -94,7 +94,7 @@ The hook stops a mistake, not an adversary. It reads the command line, so a deli
 The verdict is a comment on the PR that names the commit it checked. It counts only from the repository's owner, a member or a collaborator, because anyone can comment on a public PR. `skills/push/verdict.sh` writes it and reads it:
 
 - `verdict.sh post` posts the verifier's report, and refuses one without a verdict or a commit. The verdict is "works", "doesn't work" or "couldn't verify". When the verifier can't check a change, the merge is yours.
-- `verdict.sh carry` keeps the verdict for a later commit when the PR's own code is still the same. That is so after a merge of the default branch, a rebase, or a commit that changes only docs, OpenSpec files and tests. A file that can also be product code, such as `src/ab_test.py`, counts as code. A PR that changes only docs, OpenSpec files and tests needs no verifier.
+- `verdict.sh carry` keeps the verdict for a later commit when the PR's own code is still the same. That is so after a merge of the default branch, a rebase, or a commit that changes only docs, OpenSpec files and tests. Docs are the root `README.md` and `CHANGELOG.md` and the Markdown in the root `docs/`. Tests are `*.test` and `*.spec` files in JavaScript or TypeScript, `*_test.go`, and `__tests__/`. Any other file counts as code. It needs Git 2.38 or later.
 
 ## The OpenSpec board
 
@@ -106,7 +106,7 @@ The board reads `openspec/changes/` and its archive. It is read-only: files stay
 - Each Change shows its checked tasks, such as `4 / 5`, and a bar. A Change with no task document shows "Tasks not defined", not 0%. An archived Change keeps its count, and its open tasks show as unfinished. Checked tasks and archiving do not mean that tests passed or that code shipped.
 - Search the Changes by title or folder name. Filter them to the ones not archived, the ones with open tasks or the archived ones. Sort them by name, by the most recent edit, by the most tasks done or by the most open tasks.
 - **Tasks** lists the open tasks of each Change. You can show the checked tasks too, filter by Change and hide archived Changes.
-- Pick a Change to read its documents. **Copy** copies the document, and **Open file** opens it in your default app. The buttons below a document put an `/opsx:*` command in the prompt box. Nothing runs until you send it.
+- Pick a Change to read its documents. **Copy** copies the document, and **Open file** opens it in your default app. The buttons below a document put the Change's next command in the prompt box. Nothing runs until you send it.
 - **← Back**, or the pane's close button, goes back to where you came from. On the list, the close button closes the pane.
 - The board refreshes at once when Claude edits a file in `openspec/`, and every 5 seconds for edits from other tools. "Claude edited" marks a Change whose files Claude edited in this session.
 

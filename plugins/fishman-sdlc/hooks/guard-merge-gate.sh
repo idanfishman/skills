@@ -22,7 +22,7 @@ cd "$(jq -r '.cwd // "."' <<<"$input")" || block "the merge-gate hook can't open
 # with no checks has not passed. GitHub keeps checks in two places, check runs and the older commit
 # statuses, so it reads both.
 check() {
-  local pr=$1 out head commit runs states verdict script
+  local pr=$1 out head commit runs states verdict script repo=${1%/pulls/*}
   out=$(gh api "$pr" --jq '.head.sha, .labels[].name' 2>&1) ||
     block "the merge-gate hook can't read this pull request: ${out%%$'\n'*}"
   if tail -n +2 <<<"$out" | grep -qix critical; then
@@ -40,12 +40,13 @@ check() {
     block "not every check on this pull request passed. Wait with gh pr checks --watch, fix what failed, then merge."
   fi
   script="$(dirname "$hooks")/skills/push/verdict.sh"
-  verdict=$(repo=${pr%/pulls/*} && bash "$script" last "${pr##*/}" "${repo#repos/}" 2>&1) ||
+  repo=${repo#repos/}
+  verdict=$(bash "$script" last "${pr##*/}" "$repo" 2>&1) ||
     block "the merge-gate hook can't read the verifier's verdict: ${verdict%%$'\n'*}"
   case $verdict in
     "$head works") ;;
     "$head "*) block "the verifier doesn't say that this commit works. Fix what it found, push, and run it again. If it couldn't verify the change, the merge is the owner's call, so hand over the URL." ;;
-    *) block "the verifier hasn't checked this commit. Run: bash $script carry ${pr##*/}. If that fails, run the verifier as /fishman-sdlc:push does." ;;
+    *) block "the verifier hasn't checked this commit. In a checkout of $repo, run: bash $script carry ${pr##*/}. If that fails, run the verifier as /fishman-sdlc:push does." ;;
   esac
 }
 
