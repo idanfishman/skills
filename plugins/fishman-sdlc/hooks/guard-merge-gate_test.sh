@@ -19,7 +19,8 @@ mcp() { jq -nc --arg t "mcp__github__$1" --argjson n "$2" '{tool_name: $t, tool_
 
 # A gh on PATH that stands in for the real one. It answers the calls that the hook and verdict.sh make:
 #   gh pr view [TARGET] [--repo REPO]: the URL of pull request TARGET, or of pull request 1 without one.
-#   gh api repos/OWNER/REPO/pulls/N: the head commit, which is N with zeros before it, then the labels.
+#   gh api repos/OWNER/REPO/pulls/N: the head commit, which is N with zeros before it, then the labels. Or the
+#   verdict's marker, with main as the base branch.
 #   gh api repos/OWNER/REPO/commits/HEAD/check-runs: one check conclusion per line.
 #   gh api repos/OWNER/REPO/commits/HEAD/status: one commit status per line.
 #   gh api repos/OWNER/REPO/issues/N/comments: the comments of a pull request, through --jq.
@@ -49,6 +50,7 @@ if [ "$1" = pr ]; then
   exit 0
 fi
 number() { n=${1#*/commits/} && n=$((10#${n%%/*})); }
+[[ ${4:-} != *base.ref* ]] || exec jq -nr "{base: {ref: \"main\"}} | $4"
 case $2 in
   */check-runs*)
     number "$2"
@@ -78,7 +80,7 @@ case $2 in
       15) echo "HTTP 500: Server Error" >&2 && exit 1 ;;
     esac
     while [ "$1" != --jq ]; do shift; done
-    printf '**Verdict:** %s\n**Commit:** %040d\n\n<!-- fishman-sdlc:verify -->' "$verdict" "$commit" |
+    printf '**Verdict:** %s\n**Commit:** %040d\n\n<!-- fishman-sdlc:verify into main -->' "$verdict" "$commit" |
       jq -Rs '[{body: ., author_association: "MEMBER"}]' | jq -r "$2"
     ;;
   */pulls/3) echo "HTTP 404: Not Found" >&2 && exit 1 ;;

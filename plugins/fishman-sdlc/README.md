@@ -91,10 +91,10 @@ The hook stops a mistake, not an adversary. It reads the command line, so a deli
 
 ### The verifier's verdict
 
-The verdict is a comment on the PR that names the commit it checked. It counts only from the repository's owner, a member or a collaborator, because anyone can comment on a public PR. `skills/push/verdict.sh` writes it and reads it:
+The verdict is a comment on the PR that names the commit it checked and the PR's base branch. After a change of base, the PR needs a new one. It counts only from the repository's owner, a member or a collaborator, because anyone can comment on a public PR. `skills/push/verdict.sh` writes it and reads it:
 
 - `verdict.sh post` posts the verifier's report, and refuses one without a verdict or a commit. The verdict is "works", "doesn't work" or "couldn't verify". When the verifier can't check a change, the merge is yours.
-- `verdict.sh carry` keeps the verdict for a later commit when the PR's own code is still the same. That is so after a merge of the default branch, a rebase, or a commit that changes only docs, OpenSpec files and tests. Docs are the root `README.md` and `CHANGELOG.md` and the Markdown in the root `docs/`. Tests are `*.test` and `*.spec` files in JavaScript or TypeScript, `*_test.go`, and `__tests__/`. Any other file counts as code. It needs Git 2.38 or later.
+- `verdict.sh carry` keeps the verdict for a later commit when the PR's own code is still the same. That is so after a merge of the base branch or a rebase without conflicts, or a commit that changes only docs, OpenSpec files and tests. Docs are the root `README.md` and `CHANGELOG.md` and the Markdown in the root `docs/`. Tests are `*.test` and `*.spec` files that end in `.js`, `.jsx`, `.ts` or `.tsx`, `*_test.go`, and `__tests__/`. Any other file counts as code. It needs Git 2.38 or later.
 
 ## The OpenSpec board
 

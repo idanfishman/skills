@@ -18,21 +18,29 @@ die() {
   die "usage: verdict.sh post PR REPORT | verdict.sh carry PR | verdict.sh last PR OWNER/REPO"
 repo='repos/{owner}/{repo}'
 pr=$2
-marker='<!-- fishman-sdlc:verify -->'
 # Reads the commit and the verdict from a report. The verdict ends at its full stop, so "works, except" is none.
 parse='capture("(^|\n)\\*\\*Verdict:\\*\\* (?<verdict>works|doesn[\u0027\u2019]t work|couldn[\u0027\u2019]t verify)\\.[^\n]*\r?\n+\\*\\*Commit:\\*\\* `?(?<commit>[0-9a-f]{40})\\b")
   | "\(.commit) \(.verdict)"'
 
+# The verdict's marker names the base branch. When the base changes, the pull request changes with it, so the
+# verdict no longer counts.
+marker() {
+  gh api "$repo/pulls/$pr" --jq '"<!-- fishman-sdlc:verify into \(.base.ref) -->"' || die "Can't read the pull request."
+}
+
 last() {
   # Anyone can comment on a public repository, so only a verdict from someone who can work on it counts.
-  local all
+  local all marker
+  marker=$(marker) || exit 1
   all=$(gh api "$repo/issues/$pr/comments?per_page=100" --paginate --jq ".[]
     | select(.author_association | IN(\"OWNER\", \"MEMBER\", \"COLLABORATOR\"))
-    | .body | select(contains(\"$marker\")) | $parse") || die "Can't read the comments of the pull request."
+    | .body | select(contains($(jq -n --arg m "$marker" '$m'))) | $parse") || die "Can't read the comments of the pull request."
   tail -1 <<<"$all"
 }
 
 comment() { # the report comes on stdin
+  local marker
+  marker=$(marker) || exit 1
   { cat && printf '\n\n%s\n' "$marker"; } | gh api "$repo/issues/$pr/comments" -F body=@- --jq .html_url ||
     die "Can't post the verdict on the pull request."
 }
@@ -56,7 +64,7 @@ carry() {
   head=$(gh api "$repo/pulls/$pr" --jq '"\(.base.ref) \(.head.sha)"') || die "Can't read the pull request."
   base=${head% *} head=${head##* }
   last=$(last) || exit 1
-  [ -n "$last" ] || die "The verifier hasn't checked this pull request. Run it."
+  [ -n "$last" ] || die "The verifier hasn't checked this pull request into $base. Run it."
   [ "${last#* }" = works ] || die "The verifier's last verdict, on ${last:0:7}, isn't that the change works. Run it again after the fix."
   last=${last%% *}
   [ "$last" != "$head" ] || return 0
