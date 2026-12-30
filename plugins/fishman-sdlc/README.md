@@ -45,7 +45,7 @@ When to use each part:
 | `/fishman-sdlc:push` | Skill | Opens the PR and runs the verifier and the reviewer on it. It fixes what they find, for up to 2 rounds, and an Important finding that nobody ran gets a failing test first. Then it merges once every check passes. A critical PR waits for you. |
 | `/fishman-sdlc:review` | Skill | Runs the reviewer and posts its findings as inline PR comments: one reviewer on a PR's first review, or `reviewers=<n>`, merged, then one on each round's fix commits. It never approves. |
 | `reviewer` | Agent: Opus, high effort | Reviews the diff against the repository's `REVIEW.md` and the change's intent, from a fresh context. It marks each finding about behavior Proved, with what it ran, or Read. It reports and never edits. |
-| `verifier` | Agent: Sonnet, high effort | Runs the gate and exercises each scenario of the change, as its actor. Its verdict is for one commit, and it becomes the commit status `verifier`. It reports and never fixes. |
+| `verifier` | Agent: Sonnet, high effort | Runs the gate and exercises each scenario of the change, as its actor. Its verdict is for one commit, and the merge gate reads it. It reports and never fixes. |
 | Merge gate | `PreToolUse` hook | Stops Claude from merging a PR that has the `critical` label, whose checks have not all passed, or whose head commit the verifier hasn't passed. |
 | OpenSpec board | Mod: a pane beside the chat | Shows the repository's OpenSpec Changes, their tasks and their planning documents. It opens by itself in a repository with an `openspec/` folder. `/openspec` opens it again. |
 
@@ -81,22 +81,20 @@ The hook stops Claude from merging a PR in three cases:
 
 - The PR has the `critical` label.
 - The PR is not ready. Ready means that every check on the PR's head commit finished as success, skipped or neutral. Check runs and commit statuses both count. A PR with no checks is not ready.
-- The verifier hasn't said that the PR's head commit works. The verdict is the commit status `verifier`.
+- The verifier hasn't said that the PR's head commit works. The verdict is the verifier's last report on the PR.
 
-It checks `gh pr merge`, the merge and auto-merge routes of `gh api`, and the GitHub MCP merge tools. Auto-merge gets the same rule, because without required checks GitHub can merge at once. If the hook can't read the PR's labels or checks, it blocks. It needs `jq`.
+It checks `gh pr merge`, the merge and auto-merge routes of `gh api`, and the GitHub MCP merge tools. Auto-merge gets the same rule, because without required checks GitHub can merge at once. If the hook can't read the PR's labels, checks or comments, it blocks. It needs `jq`.
 
 The hook looks up the PR from the session's folder. If the command changes folder with `cd`, or exports `GH_REPO`, it must name the repository, with `--repo` or the PR's URL. Otherwise the hook blocks and tells Claude to name it.
 
 The hook stops a mistake, not an adversary. It reads the command line, so a deliberate bypass can route around it, such as a script or `bash -c`. Where your GitHub plan allows it, add branch protection as the hard boundary.
 
-### The verifier's status
+### The verifier's verdict
 
-`skills/push/verdict.sh` sets the status, so Claude can't sum up a verdict in its own words:
+The verdict is a comment on the PR that names the commit it checked. It counts only from the repository's owner, a member or a collaborator, because anyone can comment on a public PR. `skills/push/verdict.sh` writes it and reads it:
 
-- `verdict.sh post` posts the verifier's report on the PR and reads the verdict from it. "Works" is a success, "doesn't work" a failure, and "couldn't verify" an error. When the verifier can't check a change, the merge is yours.
-- `verdict.sh carry` keeps the verdict for a later commit when the PR's own code is still the same. That is so after a merge of the default branch, a rebase, or a commit that changes only docs, OpenSpec files and tests. A PR that changes nothing else needs no verifier.
-
-You can also make `verifier` a required check in branch protection. Then every PR needs it, also one from a person or a bot.
+- `verdict.sh post` posts the verifier's report, and refuses one without a verdict or a commit. The verdict is "works", "doesn't work" or "couldn't verify". When the verifier can't check a change, the merge is yours.
+- `verdict.sh carry` keeps the verdict for a later commit when the PR's own code is still the same. That is so after a merge of the default branch, a rebase, or a commit that changes only docs, OpenSpec files and tests. A file that can also be product code, such as `src/ab_test.py`, counts as code. A PR that changes only docs, OpenSpec files and tests needs no verifier.
 
 ## The OpenSpec board
 

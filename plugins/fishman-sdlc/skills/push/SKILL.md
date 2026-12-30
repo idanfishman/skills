@@ -10,10 +10,11 @@ Push the current work as a pull request. The steps below add an independent chec
 3. Write the message in Conventional Commits format. The subject is at most 50 characters, imperative, lowercase after the type, with no trailing period. Add a body only when the "why" is not obvious from the subject.
 4. Push, then open the PR with `gh pr create`. The title mirrors the commit subject. The body says what changed and why, and carries `OpenSpec: <change-id>` when there is one.
 5. Check it independently, on the PR:
-   - Run the `verifier` subagent. Give it the PR number and the command that posts its report: `bash ${CLAUDE_SKILL_DIR}/verdict.sh post <PR number> <report file>`. The script also sets the commit status `verifier` from the report's verdict, and the merge gate reads it. Never set this status yourself.
+   - Run the `verifier` subagent. Give it the PR number and the command that posts its report: `bash ${CLAUDE_SKILL_DIR}/verdict.sh post <PR number> <report file>`. The merge gate reads the verdict and the commit from that comment. Never write or edit such a comment yourself.
    - Run `/fishman-sdlc:review`, which posts the reviewer's findings as inline comments. It runs one reviewer. Add `reviewers=3` when `REVIEW.md` asks for it, when the change is large, or when a missed defect would be costly or hard to undo.
 6. Fix what they found:
    - A round with no Important finding, and a verifier that says the change works, is the last round. Leave its nits as they are, answer their threads as below, list them in the PR body as follow-ups, and go to step 7.
+   - If the verifier couldn't verify the change, get it what it says it needs and run it again. If this session can't, stop: the merge is the owner's. Report the PR URL and what nobody checked.
    - Fix each thing the verifier found broken, and every Important review finding, as a follow-up commit, and push it.
    - Before you fix an Important finding marked Read, write a test of the case it describes and see it fail. If the test reaches that case and passes, the finding is wrong: change no code, and answer its thread with the test and its result. If no test can reach the case, say why in the thread, then fix it. A finding about text needs no test. A round whose Important findings were all wrong counts as clean.
    - Fix only what the round found. Leave a hardening note, a scanner warning or another review's suggestion for the owner, in the PR body. If it is Important by `REVIEW.md`, treat it as a finding of this round, with its test.

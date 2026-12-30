@@ -17,17 +17,18 @@ check() {
 run() { jq -nc --arg c "$1" '{tool_name: "Bash", tool_input: {command: $c}}'; }
 mcp() { jq -nc --arg t "mcp__github__$1" --argjson n "$2" '{tool_name: $t, tool_input: {owner: "o", repo: "r", pullNumber: $n}}'; }
 
-# A gh on PATH that stands in for the real one. It answers the four calls that the hook makes:
+# A gh on PATH that stands in for the real one. It answers the calls that the hook and verdict.sh make:
 #   gh pr view [TARGET] [--repo REPO]: the URL of pull request TARGET, or of pull request 1 without one.
-#   gh api repos/OWNER/REPO/pulls/N: the head commit sha-N, then the labels.
-#   gh api repos/OWNER/REPO/commits/sha-N/check-runs: one check conclusion per line.
-#   gh api repos/OWNER/REPO/commits/sha-N/status: one commit status per line, its state and its context.
+#   gh api repos/OWNER/REPO/pulls/N: the head commit, which is N with zeros before it, then the labels.
+#   gh api repos/OWNER/REPO/commits/HEAD/check-runs: one check conclusion per line.
+#   gh api repos/OWNER/REPO/commits/HEAD/status: one commit status per line.
+#   gh api repos/OWNER/REPO/issues/N/comments: the comments of a pull request, through --jq.
 # Pull request 2 has the Critical label, and so does each pull request in other/repo. gh can't read
 # pull request 3. Pull request 4 has a failed check, 5 has a pending check, and 6 has no checks. gh
 # can't read the checks of 7. 8 has a failed commit status, 9 has a pending one, 10 has a passed one
-# and no check runs, and gh can't read the statuses of 11. The verifier says that 12 doesn't work, and it
-# hasn't checked 13. Each other pull request has a docs label, its checks passed, and the verifier says it
-# works.
+# and no check runs, and gh can't read the statuses of 11. The verifier says that 12 doesn't work, it
+# hasn't checked 13, it checked an older commit of 14, and gh can't read the comments of 15. Each other pull
+# request has a docs label, its checks passed, and the verifier says it works.
 stub=$(mktemp -d)
 trap 'rm -rf "$stub"' EXIT
 cat >"$stub/gh" <<'STUB'
@@ -47,9 +48,10 @@ if [ "$1" = pr ]; then
   echo "https://github.com/$repo/pull/$n"
   exit 0
 fi
+number() { n=${1#*/commits/} && n=$((10#${n%%/*})); }
 case $2 in
   */check-runs*)
-    n=${2#*/sha-} n=${n%%/*}
+    number "$2"
     case $n in
       4) printf 'success\nfailure\n' ;;
       5) printf 'success\npending\n' ;;
@@ -59,20 +61,29 @@ case $2 in
     esac
     ;;
   */status*)
-    n=${2#*/sha-} n=${n%%/*}
+    number "$2"
     case $n in
-      8) printf 'success verifier\nfailure scan\n' ;;
-      9) printf 'success verifier\npending scan\n' ;;
-      10) printf 'success verifier\nsuccess scan\n' ;;
+      8) echo failure ;;
+      9) echo pending ;;
+      10) echo success ;;
       11) echo "HTTP 500: Server Error" >&2 && exit 1 ;;
-      12) echo "failure verifier" ;;
-      13) echo "success scan of the verifier" ;;
-      *) echo "success verifier" ;;
     esac
     ;;
+  */comments*)
+    n=${2#*/issues/} n=${n%%/*} verdict=works. commit=$n
+    case $n in
+      12) verdict="doesn't work." ;;
+      13) verdict="" ;;
+      14) commit=1 ;;
+      15) echo "HTTP 500: Server Error" >&2 && exit 1 ;;
+    esac
+    while [ "$1" != --jq ]; do shift; done
+    printf '**Verdict:** %s\n**Commit:** %040d\n\n<!-- fishman-sdlc:verify -->' "$verdict" "$commit" |
+      jq -Rs '[{body: ., author_association: "MEMBER"}]' | jq -r "$2"
+    ;;
   */pulls/3) echo "HTTP 404: Not Found" >&2 && exit 1 ;;
-  */pulls/2 | repos/other/repo/*) printf 'sha-%s\nCritical\n' "${2##*/}" ;;
-  *) printf 'sha-%s\ndocs\n' "${2##*/}" ;;
+  */pulls/2 | repos/other/repo/*) printf '%040d\nCritical\n' "${2##*/}" ;;
+  *) printf '%040d\ndocs\n' "${2##*/}" ;;
 esac
 STUB
 chmod +x "$stub/gh"
@@ -111,6 +122,8 @@ check 0 "$(run "gh pr merge 10 --squash")"
 check 2 "$(run "gh pr merge 11 --squash")"
 check 2 "$(run "gh pr merge 12 --squash")"
 check 2 "$(run "gh pr merge 13 --squash")"
+check 2 "$(run "gh pr merge 14 --squash")"
+check 2 "$(run "gh pr merge 15 --squash")"
 check 2 "$(run "gh pr merge 4 --squash")"
 check 2 "$(run "gh pr merge 5 --squash")"
 check 2 "$(run "gh pr merge 6 --auto")"
